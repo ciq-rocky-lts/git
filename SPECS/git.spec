@@ -100,7 +100,7 @@
 
 Name:           git
 Version:        2.43.5
-Release:        3%{?rcrev}.2%{?dist}
+Release:        3%{?rcrev}.3%{?dist}
 Summary:        Fast Version Control System
 License:        GPLv2
 URL:            https://git-scm.com/
@@ -154,6 +154,8 @@ Patch103: git-2.43.5-CVE-2024-52006.patch
 Patch104: git-2.43.5-CVE-2025-27614.patch
 # CVE-2026-114466 - verbatim from Rocky Linux: https://git.rockylinux.org/staging/rpms/git/-/raw/r8/SOURCES/git-2.43.7-CVE-2026-114466.patch
 Patch105: git-2.43.5-CVE-2026-114466.patch
+# CVE-2026-105437 - verbatim from Rocky Linux: https://git.rockylinux.org/staging/rpms/git/-/raw/r8/SOURCES/git-2.43.7-CVE-2026-105437.patch
+Patch106: git-2.43.5-CVE-2026-105437.patch
 
 %if %{with docs}
 # pod2man is needed to build Git.3pm
@@ -1133,6 +1135,9 @@ rmdir --ignore-fail-on-non-empty "$testdir"
 %{?with_docs:%{_pkgdocdir}/git-svn.html}
 
 %changelog
+* Fri Dec 11 2026 pmp <packager@ciq.com> - 2.43.5-3.3
+- Fix CVE-2026-105437
+
 * Wed Dec 02 2026 pmp <packager@ciq.com> - 2.43.5-3.2
 - Fix CVE-2026-114466
 
