@@ -1,0 +1,87 @@
+Upstream commit: https://github.com/git/git/commit/35f217e723bc
+Adapted: the http.c hunks are upstream's bytes; the git-curl-compat.h define
+is placed by hand to keep that header's by-release-date ordering in git 2.47.3.
+
+From: pmp <packager@ciq.com>
+Date: Sat, 12 Dec 2026 00:45:36 +0000
+Subject: [PATCH] http: handle curl stripping creds from effective url
+
+---
+
+diff --git a/git-curl-compat.h b/git-curl-compat.h
+index 948a367..08682d7 100644
+--- a/git-curl-compat.h
++++ b/git-curl-compat.h
+@@ -126,6 +126,13 @@
+ #define GIT_CURL_HAVE_CURLSSLSET_NO_BACKENDS
+ #endif
+ 
++/**
++ * curl_url() interface added in 7.62.0 (October 2018)
++ */
++#if LIBCURL_VERSION_NUM >= 0x073e00
++#define GIT_CURL_HAVE_CURL_URL
++#endif
++
+ /**
+  * Versions before curl 7.66.0 (September 2019) required manually setting the
+  * transfer-encoding for a streaming POST; after that this is handled
+diff --git a/http.c b/http.c
+index bedcdf4..796f868 100644
+--- a/http.c
++++ b/http.c
+@@ -2214,6 +2214,45 @@ static int http_request(const char *url,
+ 	return ret;
+ }
+ 
++#ifndef GIT_CURL_HAVE_CURL_URL
++#define strip_url_credential(in) NULL
++#else
++static char *strip_url_credential(const char *in)
++{
++	char *ret = NULL;
++	CURLU *url;
++
++	url = curl_url();
++	if (!url)
++		goto out;
++
++	if (curl_url_set(url, CURLUPART_URL, in, 0))
++		goto out;
++
++	curl_url_set(url, CURLUPART_USER, NULL, 0);
++	curl_url_set(url, CURLUPART_PASSWORD, NULL, 0);
++	curl_url_get(url, CURLUPART_URL, &ret, 0);
++
++out:
++	curl_url_cleanup(url);
++	return ret;
++}
++#endif
++
++static int match_effective_url(const char *asked, const char *got)
++{
++	char *stripped;
++	int ret;
++
++	if (!strcmp(asked, got))
++		return 1;
++
++	stripped = strip_url_credential(asked);
++	ret = stripped && !strcmp(stripped, got);
++	curl_free(stripped);
++	return ret;
++}
++
+ /*
+  * Update the "base" url to a more appropriate value, as deduced by
+  * redirects seen when requesting a URL starting with "url".
+@@ -2246,7 +2285,7 @@ static int update_url_from_redirect(struct strbuf *base,
+ 	const char *tail;
+ 	size_t new_len;
+ 
+-	if (!strcmp(asked, got->buf))
++	if (match_effective_url(asked, got->buf))
+ 		return 0;
+ 
+ 	if (!skip_prefix(asked, base->buf, &tail))

@@ -1,0 +1,31 @@
+CIQ test-only change; no upstream commit.
+
+t5564.6 clones through a SOCKS Unix-socket proxy and then greps the curl trace
+for "SOCKS4 request granted". Since curl 8.16 that message is only emitted when
+the "socks" trace component is enabled through curl_global_trace(), so on this
+platform's libcurl 8.23 the clone succeeds but the message is absent and the
+test fails.
+
+Upstream 4872dd437d4a fixes this by teaching git to call curl_global_trace().
+We do not take it: this platform links with BIND_NOW, so the call being guarded
+by getenv() does not stop the symbol resolving at load, and git-core would then
+need Requires: libcurl >= 8.3.0 for a tracing knob. Drop the trace assertion
+instead and keep the functional half of the test, which is that the clone works.
+
+--- a/t/t5564-http-proxy.sh
++++ b/t/t5564-http-proxy.sh
+@@ -72,10 +72,10 @@ old_libcurl_error() {
+ test_expect_success SOCKS_PROXY 'clone via Unix socket' '
+ 	test_when_finished "rm -rf clone" &&
+ 	test_config_global http.proxy "socks4://localhost$PWD/%2530.sock" && {
+-		{
+-			GIT_TRACE_CURL=$PWD/trace git clone "$HTTPD_URL/smart/repo.git" clone 2>err &&
+-			grep -i "SOCKS4 request granted" trace
+-		} ||
++		# The "SOCKS4 request granted" trace line is only emitted by
++		# libcurl 8.16 and newer when the "socks" trace component is
++		# enabled, so assert on the clone itself.
++		GIT_TRACE_CURL=$PWD/trace git clone "$HTTPD_URL/smart/repo.git" clone 2>err ||
+ 		old_libcurl_error err
+ 	}
+ '

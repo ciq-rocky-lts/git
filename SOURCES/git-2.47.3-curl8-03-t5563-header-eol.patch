@@ -1,0 +1,34 @@
+Upstream commit: https://github.com/git/git/commit/8e22e4cd9de8
+Applied verbatim from upstream.
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pmp <packager@ciq.com>
+Date: Sat, 12 Dec 2026 00:45:36 +0000
+Subject: [PATCH] t5563: add missing end-of-line in HTTP header
+
+---
+ t/t5563-simple-http-auth.sh | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/t/t5563-simple-http-auth.sh b/t/t5563-simple-http-auth.sh
+index ba03f6a..aeaf02d 100755
+--- a/t/t5563-simple-http-auth.sh
++++ b/t/t5563-simple-http-auth.sh
+@@ -470,7 +470,7 @@ test_expect_success 'access using basic auth with wwwauth header empty continuat
+ 	EOF
+ '
+ 
+-test_expect_success 'access using basic auth with wwwauth header mixed line-endings' '
++test_expect_success 'access using basic auth with wwwauth header mixed continuations' '
+ 	test_when_finished "per_test_cleanup" &&
+ 
+ 	set_credential_reply get <<-EOF &&
+@@ -491,7 +491,7 @@ test_expect_success 'access using basic auth with wwwauth header mixed line-endi
+ 	printf "id=default response=WWW-Authenticate: FooBar param1=\"value1\"\r\n" >>"$CHALLENGE" &&
+ 	printf "id=default response= \r\n" >>"$CHALLENGE" &&
+ 	printf "id=default response=\tparam2=\"value2\"\r\n" >>"$CHALLENGE" &&
+-	printf "id=default response=WWW-Authenticate: Basic realm=\"example.com\"" >>"$CHALLENGE" &&
++	printf "id=default response=WWW-Authenticate: Basic realm=\"example.com\"\r\n" >>"$CHALLENGE" &&
+ 
+ 	test_config_global credential.helper test-helper &&
+ 	git ls-remote "$HTTPD_URL/custom_auth/repo.git" &&
